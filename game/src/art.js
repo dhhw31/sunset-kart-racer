@@ -44,6 +44,24 @@ export function drawKart(ctx, cx, baseY, w, o) {
     ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill();
     ellipse(ctx, s * w * 0.375, -h * 0.14, w * 0.058, h * 0.078, hub);
     ellipse(ctx, s * w * 0.375, -h * 0.14, w * 0.027, h * 0.040, o.accent);
+    // tyre tread chevrons so the fat rear tyres read as rubber, not blobs
+    ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+    ctx.lineWidth = Math.max(1.2, w * 0.014); ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const ty = -h * (0.34 - i * 0.11);
+      ctx.beginPath();
+      ctx.moveTo(s * w * 0.375 - w * 0.075, ty);
+      ctx.lineTo(s * w * 0.375, ty + h * 0.035);
+      ctx.lineTo(s * w * 0.375 + w * 0.075, ty);
+      ctx.stroke();
+    }
+    // sunset rim light on the outer tyre edge
+    ctx.strokeStyle = 'rgba(255,170,90,0.55)';
+    ctx.lineWidth = Math.max(1.2, w * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(s * w * 0.485, -h * 0.40);
+    ctx.quadraticCurveTo(s * w * 0.50, -h * 0.22, s * w * 0.485, -h * 0.05);
+    ctx.stroke();
     rr(ctx, s * w * 0.30 - w * 0.055, -h * 0.52, w * 0.11, h * 0.30, w * 0.04);
     ctx.fillStyle = '#241b33'; ctx.fill();
   }
@@ -63,6 +81,17 @@ export function drawKart(ctx, cx, baseY, w, o) {
   ctx.quadraticCurveTo(w * 0.20, -h * 0.02, 0, -h * 0.02);
   ctx.quadraticCurveTo(-w * 0.20, -h * 0.02, -w * 0.40, -h * 0.10);
   ctx.closePath(); ctx.fill();
+  // dark cartoon outline + warm top rim: separates the kart from the road
+  // and from rival karts at a glance, which is what the cover frame needs
+  ctx.strokeStyle = 'rgba(28,10,44,0.55)';
+  ctx.lineWidth = Math.max(1.5, w * 0.010); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,214,150,0.75)';
+  ctx.lineWidth = Math.max(1.2, w * 0.009); ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.30, -h * 0.50);
+  ctx.quadraticCurveTo(-w * 0.16, -h * 0.60, 0, -h * 0.60);
+  ctx.quadraticCurveTo(w * 0.16, -h * 0.60, w * 0.30, -h * 0.50);
+  ctx.stroke();
   // side pods + racing stripe
   for (const s of [-1, 1]) {
     rr(ctx, s * w * 0.315 - w * 0.070, -h * 0.30, w * 0.14, h * 0.155, w * 0.045);
@@ -99,11 +128,23 @@ export function drawKart(ctx, cx, baseY, w, o) {
       grad.addColorStop(0.35, 'rgba(255,170,40,0.95)');
       grad.addColorStop(0.75, 'rgba(255,80,30,0.75)');
       grad.addColorStop(1, 'rgba(200,30,60,0)');
+      // soft outer glow first, then the flame cone, then a pale core
+      const glow = ctx.createRadialGradient(fx, fy + len * 0.35, 2, fx, fy + len * 0.35, w * 0.17);
+      glow.addColorStop(0, 'rgba(255,180,70,0.55)');
+      glow.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(fx, fy + len * 0.35, w * 0.17, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(fx - w * 0.052, fy);
       ctx.quadraticCurveTo(fx - w * 0.02, fy + len * 0.6, fx, fy + len);
       ctx.quadraticCurveTo(fx + w * 0.02, fy + len * 0.6, fx + w * 0.052, fy);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,252,225,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(fx - w * 0.020, fy + len * 0.04);
+      ctx.quadraticCurveTo(fx, fy + len * 0.42, fx, fy + len * 0.58);
+      ctx.quadraticCurveTo(fx, fy + len * 0.42, fx + w * 0.020, fy + len * 0.04);
       ctx.closePath(); ctx.fill();
     }
   }

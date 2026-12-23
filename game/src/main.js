@@ -110,8 +110,10 @@ function burstSparks(n, big = false) {
     const side = i % 2 ? 1 : -1;
     spawn('spark', W / 2 + side * 162, H - 66,
       side * (130 + Math.random() * 340), -(30 + Math.random() * 210),
-      0.35 + Math.random() * 0.4, (big ? 3.4 : 2.4) + Math.random() * 2.4,
-      ['#ffe27a', '#ffb03d', '#ff7a3d', '#fff3df'][i % 4]);
+      0.35 + Math.random() * 0.4, (big ? 4.2 : 2.8) + Math.random() * 2.8,
+      // charged drifts throw blue-white sparks, the classic "boost ready" cue
+      big ? ['#bdf3ff', '#7dd8ff', '#ffe27a', '#fff3df'][i % 4]
+          : ['#ffe27a', '#ffb03d', '#ff7a3d', '#fff3df'][i % 4]);
   }
 }
 function burstConfetti(n) {
@@ -148,6 +150,7 @@ function drawParticles() {
       ctx.beginPath(); ctx.arc(0, 0, p.size, 0, 6.29); ctx.fill();
     } else {
       ctx.strokeStyle = p.color;
+      ctx.shadowColor = p.color; ctx.shadowBlur = p.size * 2.2;
       ctx.lineWidth = p.size * 0.62; ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -608,20 +611,34 @@ function render() {
         boost: r.slowT > 0 ? 0 : 0.16,
       });
       if (w > 86) {
+        // rival name plate with a downward caret + team-colour dot, so the
+        // pack ahead reads as named opponents, not background traffic
         ctx.font = `900 ${Math.max(13, w * 0.085)}px Arial, sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-        ctx.fillStyle = 'rgba(24,10,40,0.55)';
-        const tw = ctx.measureText(r.name).width + 16;
-        ctx.beginPath(); ctx.roundRect(sx - tw / 2, sy - w * 1.02, tw, w * 0.13, 7); ctx.fill();
+        const tw = ctx.measureText(r.name).width + 30;
+        const py = sy - w * 1.02;
+        ctx.fillStyle = 'rgba(24,10,40,0.68)';
+        ctx.beginPath(); ctx.roundRect(sx - tw / 2, py, tw, w * 0.13, 7); ctx.fill();
+        ctx.strokeStyle = r.body; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(sx - 6, py + w * 0.13); ctx.lineTo(sx + 6, py + w * 0.13); ctx.lineTo(sx, py + w * 0.13 + 8);
+        ctx.closePath(); ctx.fillStyle = 'rgba(24,10,40,0.68)'; ctx.fill();
+        ctx.fillStyle = r.body;
+        ctx.beginPath(); ctx.arc(sx - tw / 2 + 12, py + w * 0.065, 4.5, 0, 6.29); ctx.fill();
         ctx.fillStyle = '#fff7e8';
-        ctx.fillText(r.name, sx, sy - w * 0.90);
+        ctx.fillText(r.name, sx + 7, sy - w * 0.90);
       }
     }
     ctx.restore();
   }
 
-  // speed streaks while boosting
+  // speed streaks + warm edge vignette while boosting
   if (player.boostT > 0 && state === 'race') {
+    const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.95);
+    vg.addColorStop(0, 'rgba(255,140,50,0)');
+    vg.addColorStop(1, 'rgba(255,110,40,0.20)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(255,240,210,0.5)';
     ctx.lineWidth = 3; ctx.lineCap = 'round';
     for (let i = 0; i < 14; i++) {
@@ -653,6 +670,13 @@ function panel(x, y, w, h, alpha = 0.52) {
   ctx.fillStyle = `rgba(26,12,44,${alpha})`;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fill();
   ctx.strokeStyle = 'rgba(255,220,170,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // gold top accent so every HUD card catches the eye the same way
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, 'rgba(255,122,61,0)');
+  g.addColorStop(0.5, 'rgba(255,207,63,0.95)');
+  g.addColorStop(1, 'rgba(255,122,61,0)');
+  ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x + 16, y + 1.5); ctx.lineTo(x + w - 16, y + 1.5); ctx.stroke();
 }
 function text(str, x, y, size, color = '#fff7e8', align = 'left', weight = 900, italic = true) {
   ctx.font = `${italic ? 'italic ' : ''}${weight} ${size}px "Arial Black", Arial, sans-serif`;
@@ -821,6 +845,11 @@ function drawTitleBanner(big) {
   ctx.fillStyle = '#3a1450';
   ctx.fillText('SUNSET KART', W / 2, y);
   ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+  // thick dark outline under the gradient fill: title stays readable
+  // over the bright sky and sun in the cover frame
+  ctx.strokeStyle = '#2a0f42';
+  ctx.lineWidth = size * 0.14; ctx.lineJoin = 'round';
+  ctx.strokeText('SUNSET KART', W / 2, y);
   ctx.fillStyle = grad;
   ctx.fillText('SUNSET KART', W / 2, y);
   ctx.font = `italic 900 ${size * 0.42}px "Arial Black", Arial, sans-serif`;
